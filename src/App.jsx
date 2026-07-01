@@ -23,8 +23,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("calculator"); // 'calculator' atau 'history'
 
   const [history, setHistory] = useState(() => {
-    const saved = localStorage.getItem("secant_history");
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem("secant_history");
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      console.error("Error reading history from localStorage:", e);
+      return [];
+    }
   });
 
   useEffect(() => {
@@ -82,8 +87,9 @@ export default function App() {
       };
 
       setHistory((prev) => {
+        const hasPrev = prev && prev.length > 0 && prev[0] && prev[0].inputs;
         const isDuplicate =
-          prev.length > 0 &&
+          hasPrev &&
           prev[0].inputs.funcStr === funcStr &&
           prev[0].inputs.x0 === x0 &&
           prev[0].inputs.x1 === x1 &&
@@ -115,13 +121,18 @@ export default function App() {
   };
 
   const handleLoadHistory = (item) => {
+    console.log("Loading history item:", item);
+    if (!item || !item.inputs) {
+      console.warn("Invalid history item or missing inputs:", item);
+      return;
+    }
     setInputs(item.inputs);
     const res = solveSecant(
-      item.inputs.funcStr,
-      parseFloat(item.inputs.x0),
-      parseFloat(item.inputs.x1),
-      parseFloat(item.inputs.tol),
-      parseInt(item.inputs.maxIter, 10),
+      item.inputs.funcStr || "",
+      parseFloat(item.inputs.x0 || 0),
+      parseFloat(item.inputs.x1 || 0),
+      parseFloat(item.inputs.tol || 0.0001),
+      parseInt(item.inputs.maxIter || 50, 10),
     );
     setResult(res);
     setActiveTab("calculator");
@@ -296,7 +307,7 @@ export default function App() {
             </motion.div>
           ) : (
             /* PAGE HISTORY */
-            <Interactive3DCard key="history" className="max-w-4xl mx-auto">
+            <div key="history" className="wavy-glass p-6 rounded-2xl max-w-4xl mx-auto border border-neutral-800 shadow-md relative overflow-hidden">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 border-b border-gray-700/50 pb-5 gap-4">
                 <div>
                   <h2 className="text-2xl font-bold text-chrome">
@@ -438,7 +449,7 @@ export default function App() {
                   </AnimatePresence>
                 </div>
               )}
-            </Interactive3DCard>
+            </div>
           )}
         </AnimatePresence>
       </main>
